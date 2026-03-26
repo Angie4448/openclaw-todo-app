@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>立即部署OpenClaw待办应用</title>
+    <style>
+        body { font-family: -apple-system, sans-serif; padding: 20px; max-width: 800px; margin: 0 auto; }
+        .step { background: #f5f5f7; padding: 20px; margin: 20px 0; border-radius: 10px; }
+        .step-number { background: #007AFF; color: white; width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; margin-right: 10px; }
+        .code { background: #1c1c1e; color: white; padding: 15px; border-radius: 8px; font-family: monospace; overflow-x: auto; }
+        .button { background: #007AFF; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-size: 16px; cursor: pointer; margin: 10px 5px; }
+        .success { color: #34C759; }
+        .warning { color: #FF9500; }
+    </style>
+</head>
+<body>
+    <h1>🚀 立即部署OpenClaw待办应用</h1>
+    <p>按照以下步骤，5分钟内完成部署</p>
+    
+    <div class="step">
+        <h3><span class="step-number">1</span> 获取GitHub Token</h3>
+        <p>这是最关键的一步！Token只显示一次，请务必保存。</p>
+        <ol>
+            <li>访问 <a href="https://github.com/settings/tokens" target="_blank">GitHub Token设置</a></li>
+            <li>点击 "Generate new token" → "Generate new token (classic)"</li>
+            <li>填写信息：
+                <ul>
+                    <li>Note: <code>OpenClaw部署</code></li>
+                    <li>Expiration: 选择90天或无期限</li>
+                    <li>Select scopes: 勾选 <strong>repo</strong>（完全控制仓库）</li>
+                </ul>
+            </li>
+            <li>点击 "Generate token"</li>
+            <li><strong class="warning">立即复制Token！关闭页面后无法再次查看</strong></li>
+        </ol>
+    </div>
+    
+    <div class="step">
+        <h3><span class="step-number">2</span> 推送代码到GitHub</h3>
+        <p>在终端中运行以下命令：</p>
+        <div class="code">
+# 进入项目目录<br>
+cd /Users/yintang/.openclaw/workspace<br>
+<br>
+# 推送代码<br>
+git push -u origin main<br>
+<br>
+# 系统会提示输入：<br>
+# 用户名: Angie4448<br>
+# 密码: <strong>粘贴刚才复制的Token</strong>
+        </div>
+        <p>或者直接运行脚本：</p>
+        <div class="code">./push-to-github.sh</div>
+    </div>
+    
+    <div class="step">
+        <h3><span class="step-number">3</span> 部署到Netlify</h3>
+        <p>代码推送成功后：</p>
+        <ol>
+            <li>访问 <a href="https://app.netlify.com" target="_blank">Netlify</a></li>
+            <li>使用GitHub账号登录</li>
+            <li>点击 "New site from Git"</li>
+            <li>选择 "GitHub"，授权访问</li>
+            <li>选择仓库：<code>Angie4448/openclaw-todo-app</code></li>
+            <li>点击 "Deploy site"</li>
+        </ol>
+    </div>
+    
+    <div class="step">
+        <h3><span class="step-number">4</span> 添加到手机</h3>
+        <p>部署成功后：</p>
+        <ol>
+            <li>用手机Safari打开Netlify提供的URL（类似：<code>https://xxx.netlify.app</code>）</li>
+            <li>点击分享按钮（底部箭头）</li>
+            <li>滑动找到"添加到主屏幕"</li>
+            <li>点击"添加"</li>
+        </ol>
+    </div>
+    
+    <div class="step">
+        <h3>📱 快速测试</h3>
+        <p>在部署前，可以先测试应用：</p>
+        <button class="button" onclick="window.open('todo-remote.html')">打开完整应用</button>
+        <button class="button" onclick="window.open('quick-test.html')">测试PWA功能</button>
+        <button class="button" onclick="window.open('icon-generator.html')">生成应用图标</button>
+    </div>
+    
+    <div class="step">
+        <h3>🔗 重要链接</h3>
+        <ul>
+            <li>GitHub仓库：<a href="https://github.com/Angie4448/openclaw-todo-app" target="_blank">https://github.com/Angie4448/openclaw-todo-app</a></li>
+            <li>GitHub Token设置：<a href="https://github.com/settings/tokens" target="_blank">https://github.com/settings/tokens</a></li>
+            <li>Netlify：<a href="https://app.netlify.com" target="_blank">https://app.netlify.com</a></li>
+            <li>完整指南：<a href="COMPLETE-GUIDE.md">COMPLETE-GUIDE.md</a></li>
+        </ul>
+    </div>
+    
+    <script>
+        // 添加一些交互功能
+        document.addEventListener('DOMContentLoaded', function() {
+            // 复制代码功能
+            const codeBlocks = document.querySelectorAll('.code');
+            codeBlocks.forEach(block => {
+                block.addEventListener('click', function() {
+                    const text = this.innerText.replace(/<br>/g, '\n');
+                    navigator.clipboard.writeText(text).then(() => {
+                        const original = this.innerHTML;
+                        this.innerHTML = '✅ 已复制到剪贴板！';
+                        setTimeout(() => {
+                            this.innerHTML = original;
+                        }, 2000);
+                    });
+                });
+                block.style.cursor = 'pointer';
+                block.title = '点击复制代码';
+            });
+        });
+    </script>
+</body>
+</html>

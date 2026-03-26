@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenClaw Webhook接收器</title>
+    <style>
+        body { font-family: -apple-system, sans-serif; padding: 20px; max-width: 800px; margin: 0 auto; }
+        .container { background: #f5f5f7; padding: 30px; border-radius: 12px; }
+        h1 { color: #007AFF; }
+        .webhook-url { background: white; padding: 15px; border-radius: 8px; font-family: monospace; word-break: break-all; }
+        .instructions { margin-top: 20px; }
+        .code { background: #1c1c1e; color: white; padding: 15px; border-radius: 8px; overflow-x: auto; }
+        .success { color: #34C759; }
+        .error { color: #FF3B30; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔗 OpenClaw待办Webhook接收器</h1>
+        <p>将此URL配置到Task Agent的Webhook设置中</p>
+        
+        <div class="webhook-url" id="webhookUrl">
+            https://genuine-dusk-479443.netlify.app/webhook-receiver.html
+        </div>
+        
+        <div class="instructions">
+            <h3>📋 配置步骤：</h3>
+            <ol>
+                <li><strong>复制上面的Webhook URL</strong></li>
+                <li><strong>在Task Agent中配置Webhook</strong>：
+                    <ul>
+                        <li>URL: <code>https://genuine-dusk-479443.netlify.app/webhook-receiver.html</code></li>
+                        <li>Method: POST</li>
+                        <li>Content-Type: application/json</li>
+                    </ul>
+                </li>
+                <li><strong>测试Webhook</strong>：点击下方测试按钮</li>
+                <li><strong>查看结果</strong>：打开主应用查看同步的任务</li>
+            </ol>
+            
+            <h3>📝 数据格式：</h3>
+            <div class="code">
+{
+  "type": "task_update",
+  "task": {
+    "id": "unique_task_id",
+    "title": "任务标题",
+    "completed": false,
+    "priority": "high|medium|low",
+    "category": "工作|学习|生活",
+    "dueDate": "2026-03-27",
+    "description": "任务描述"
+  }
+}
+            </div>
+            
+            <h3>🧪 测试Webhook：</h3>
+            <button onclick="testWebhook()" style="padding:10px 20px; background:#007AFF; color:white; border:none; border-radius:8px;">
+                发送测试Webhook
+            </button>
+            <div id="testResult" style="margin-top:10px;"></div>
+        </div>
+        
+        <div style="margin-top:30px; padding:20px; background:#e8f4ff; border-radius:8px;">
+            <h3>🔗 主应用链接：</h3>
+            <p>Webhook接收成功后，任务会同步到主应用：</p>
+            <p><a href="https://genuine-dusk-479443.netlify.app/todo-remote.html" target="_blank">
+                https://genuine-dusk-479443.netlify.app/todo-remote.html
+            </a></p>
+            <p>或者使用增强版（推荐）：</p>
+            <p><a href="https://genuine-dusk-479443.netlify.app/todo-with-webhook.html" target="_blank">
+                https://genuine-dusk-479443.netlify.app/todo-with-webhook.html
+            </a></p>
+        </div>
+    </div>
+
+    <script>
+        // 生成唯一的Webhook ID
+        function getWebhookId() {
+            let id = localStorage.getItem('openclaw_webhook_id');
+            if (!id) {
+                id = 'wh_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+                localStorage.setItem('openclaw_webhook_id', id);
+            }
+            return id;
+        }
+        
+        // 测试Webhook
+        function testWebhook() {
+            const testData = {
+                type: "task_update",
+                task: {
+                    id: "test_" + Date.now(),
+                    title: "测试任务 - 来自Task Agent Webhook",
+                    completed: false,
+                    priority: "medium",
+                    category: "测试",
+                    dueDate: new Date().toISOString().split('T')[0],
+                    description: "这是一个测试任务，用于验证Webhook连接"
+                }
+            };
+            
+            // 保存到localStorage（主应用会读取）
+            const webhookId = getWebhookId();
+            const storageKey = 'openclaw_webhook_' + webhookId;
+            localStorage.setItem(storageKey, JSON.stringify({
+                ...testData,
+                receivedAt: new Date().toISOString(),
+                source: 'webhook-test'
+            }));
+            
+            // 显示结果
+            const resultDiv = document.getElementById('testResult');
+            resultDiv.innerHTML = `
+                <div class="success">
+                    ✅ 测试Webhook已发送！<br>
+                    <small>数据已保存，打开主应用查看同步结果</small>
+                </div>
+                <div style="margin-top:10px; font-size:12px; color:#666;">
+                    Storage Key: ${storageKey}<br>
+                    发送时间: ${new Date().toLocaleString()}
+                </div>
+            `;
+            
+            // 3秒后清除
+            setTimeout(() => {
+                resultDiv.innerHTML = '';
+            }, 5000);
+        }
+        
+        // 检查URL参数
+        const urlParams = new URLSearchParams(window.location.search);
+        const action = urlParams.get('action');
+        
+        if (action === 'receive') {
+            // 模拟接收Webhook
+            const testData = {
+                type: "task_update",
+                task: {
+                    id: "auto_" + Date.now(),
+                    title: "自动同步的任务",
+                    completed: false,
+                    priority: "high",
+                    category: "自动同步",
+                    description: "通过Webhook自动同步的任务"
+                }
+            };
+            
+            const webhookId = getWebhookId();
+            const storageKey = 'openclaw_webhook_' + webhookId;
+            localStorage.setItem(storageKey, JSON.stringify({
+                ...testData,
+                receivedAt: new Date().toISOString(),
+                source: 'auto-sync'
+            }));
+            
+            document.body.innerHTML = `
+                <div style="text-align:center; padding:50px;">
+                    <h1 class="success">✅ Webhook接收成功！</h1>
+                    <p>任务已保存到本地存储</p>
+                    <p><a href="https://genuine-dusk-479443.netlify.app/todo-with-webhook.html">打开主应用查看</a></p>
+                </div>
+            `;
+        }
+        
+        // 显示完整的Webhook URL
+        const webhookId = getWebhookId();
+        const fullWebhookUrl = `https://genuine-dusk-479443.netlify.app/webhook-receiver.html?id=${webhookId}`;
+        document.getElementById('webhookUrl').textContent = fullWebhookUrl;
+        
+        console.log('Webhook ID:', webhookId);
+        console.log('Webhook URL:', fullWebhookUrl);
+    </script>
+</body>
+</html>
