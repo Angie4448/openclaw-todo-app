@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>OpenClaw远程待办</title>
+    <style>
+        :root {
+            --primary: #007AFF;
+            --success: #34C759;
+            --danger: #FF3B30;
+            --bg: #F2F2F7;
+            --card: #FFFFFF;
+            --text: #000000;
+            --text-secondary: #8E8E93;
+        }
+        
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #000000;
+                --card: #1C1C1E;
+                --text: #FFFFFF;
+                --text-secondary: #8E8E93;
+            }
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 20px; }
+        .container { max-width: 500px; margin: 0 auto; }
+        
+        .header { text-align: center; margin-bottom: 30px; padding: 20px; }
+        .header h1 { color: var(--primary); font-size: 28px; margin-bottom: 10px; }
+        .header p { color: var(--text-secondary); }
+        
+        .connection-status { 
+            background: var(--card); 
+            padding: 15px; 
+            border-radius: 12px; 
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .status-dot { width: 10px; height: 10px; border-radius: 50%; }
+        .status-online { background: var(--success); }
+        .status-offline { background: var(--danger); }
+        
+        .add-task { 
+            background: var(--card); 
+            padding: 20px; 
+            border-radius: 12px; 
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+        }
+        .add-task input { 
+            flex: 1; 
+            padding: 12px 16px; 
+            border: 1px solid #C7C7CC; 
+            border-radius: 10px; 
+            background: var(--bg);
+            color: var(--text);
+            font-size: 16px;
+        }
+        .add-task button { 
+            background: var(--primary); 
+            color: white; 
+            border: none; 
+            padding: 12px 24px; 
+            border-radius: 10px; 
+            font-size: 16px;
+            font-weight: 600;
+        }
+        
+        .tasks-container { margin-bottom: 20px; }
+        .task-item { 
+            background: var(--card); 
+            padding: 16px; 
+            border-radius: 12px; 
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: transform 0.2s;
+        }
+        .task-item:active { transform: scale(0.98); }
+        
+        .task-checkbox { 
+            width: 22px; 
+            height: 22px; 
+            border: 2px solid var(--primary); 
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .task-checkbox.checked { background: var(--primary); }
+        .task-checkbox.checked::after { content: "✓"; color: white; font-size: 14px; }
+        
+        .task-content { flex: 1; }
+        .task-title { font-size: 17px; margin-bottom: 4px; }
+        .task-time { font-size: 13px; color: var(--text-secondary); }
+        
+        .task-item.completed .task-title { 
+            text-decoration: line-through; 
+            color: var(--text-secondary);
+        }
+        
+        .task-actions { display: flex; gap: 8px; }
+        .task-actions button { 
+            background: none; 
+            border: none; 
+            color: var(--text-secondary);
+            padding: 6px;
+            border-radius: 6px;
+        }
+        
+        .stats { 
+            background: var(--card); 
+            padding: 20px; 
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 15px;
+        }
+        
+        .empty-state { 
+            text-align: center; 
+            padding: 60px 20px; 
+            color: var(--text-secondary);
+        }
+        .empty-state i { font-size: 48px; margin-bottom: 20px; opacity: 0.5; }
+        
+        .instructions {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+        .instructions h3 { color: var(--text); margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📱 OpenClaw远程待办</h1>
+            <p>随时随地管理你的任务</p>
+        </div>
+        
+        <div class="connection-status">
+            <div class="status-dot status-online"></div>
+            <div>
+                <strong>离线模式</strong>
+                <div style="font-size: 14px; color: var(--text-secondary);">
+                    数据保存在本地，可随时导出
+                </div>
+            </div>
+        </div>
+        
+        <div class="add-task">
+            <input type="text" id="taskInput" placeholder="输入新任务..." autocomplete="off">
+            <button onclick="addTask()">添加</button>
+        </div>
+        
+        <div class="tasks-container" id="taskList">
+            <div class="empty-state" id="emptyState">
+                <div>📋</div>
+                <h3>暂无任务</h3>
+                <p>添加你的第一个任务吧！</p>
+            </div>
+        </div>
+        
+        <div class="stats">
+            <div>总计: <span id="totalTasks" style="font-weight:600;">0</span></div>
+            <div>已完成: <span id="completedTasks" style="font-weight:600;color:var(--success);">0</span></div>
+            <div>进行中: <span id="pendingTasks" style="font-weight:600;color:var(--primary);">0</span></div>
+        </div>
+        
+        <div class="instructions">
+            <h3>📲 使用说明</h3>
+            <p>1. <strong>添加到主屏幕</strong>：在Safari中点击分享 → 添加到主屏幕</p>
+            <p>2. <strong>数据安全</strong>：所有数据保存在手机本地</p>
+            <p>3. <strong>导出数据</strong>：点击下方按钮导出任务列表</p>
+            <p>4. <strong>OpenClaw集成</strong>：完整版支持与Task Agent同步</p>
+            
+            <div style="margin-top: 15px; display: flex; gap: 10px;">
+                <button onclick="exportTasks()" style="flex:1; padding:10px; background:var(--primary); color:white; border:none; border-radius:8px;">
+                    导出数据
+                </button>
+                <button onclick="importTasks()" style="flex:1; padding:10px; background:var(--card); color:var(--text); border:1px solid #C7C7CC; border-radius:8px;">
+                    导入数据
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 任务管理
+        let tasks = JSON.parse(localStorage.getItem('openclaw_remote_tasks') || '[]');
+        
+        // 初始化示例任务
+        function initSampleTasks() {
+            if (tasks.length === 0) {
+                tasks = [
+                    { id: 1, title: "欢迎使用OpenClaw待办", completed: true, time: getTimeString(), category: "系统" },
+                    { id: 2, title: "点击复选框标记完成", completed: false, time: getTimeString(), category: "教程" },
+                    { id: 3, title: "长按任务可进行编辑", completed: false, time: getTimeString(), category: "教程" },
+                    { id: 4, title: "添加到iOS桌面获得更好体验", completed: false, time: getTimeString(), category: "操作" },
+                    { id: 5, title: "联系OpenClaw配置完整同步", completed: false, time: getTimeString(), category: "下一步" }
+                ];
+                saveTasks();
+            }
+        }
+        
+        function getTimeString() {
+            const now = new Date();
+            return now.toLocaleTimeString('zh-CN', { 
+                hour: '2-digit', 
+                minute: '2-digit',
+                hour12: false 
+            });
+        }
+        
+        function renderTasks() {
+            const container = document.getElementById('taskList');
+            const emptyState = document.getElementById('emptyState');
+            
+            if (tasks.length === 0) {
+                emptyState.style.display = 'block';
+                container.innerHTML = '';
+                updateStats();
+                return;
+            }
+            
+            emptyState.style.display = 'none';
+            
+            container.innerHTML = tasks.map(task => `
+                <div class="task-item ${task.completed ? 'completed' : ''}" 
+                     data-id="${task.id}"
+                     ontouchstart="this.style.opacity='0.7'" 
+                     ontouchend="this.style.opacity='1'"
+                     onclick="toggleTask(${task.id})"
+                     oncontextmenu="event.preventDefault(); editTaskPrompt(${task.id})">
+                    <div class="task-checkbox ${task.completed ? 'checked' : ''}"></div>
+                    <div class="task-content">
+                        <div class="task-title">${escapeHtml(task.title)}</div>
+                        <div class="task-time">${task.category} • ${task.time}</div>
+                    </div>
+                    <div class="task-actions">
+                        <button onclick="event.stopPropagation(); editTaskPrompt(${task.id})" title="编辑">
+                            ✏️
+                        </button>
+                        <button onclick="event.stopPropagation(); deleteTask(${task.id})" title="删除">
+                            🗑️
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            
+            updateStats();
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function addTask() {
+            const input = document.getElementById('taskInput');
+            const title = input.value.trim();
+            
+            if (!title) {
+                showToast('请输入任务内容');
+                return;
+            }
+            
+            const newTask = {
+                id: Date.now(),
+                title: title,
+                completed: false,
+                time: getTimeString(),
+                category: "自定义"
+            };
+            
+            tasks.unshift(newTask);
+            input.value = '';
+            saveTasks();
+            renderTasks();
+            
+            showToast('✅ 任务添加成功');
+            vibrate();
+        }
+        
+        function toggleTask(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (task) {
+                task.completed = !task.completed;
+                task.time = getTimeString();
+                saveTasks();
+                renderTasks();
+                
+                showToast(task.completed ? '✅ 任务完成！' : '↩️ 任务恢复');
+                vibrate();
+            }
+        }
+        
+        function editTaskPrompt(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+            
+            const newTitle = prompt('编辑任务内容:', task.title);
+            if (newTitle !== null && newTitle.trim()) {
+                task.title = newTitle.trim();
+                task.time = getTimeString();
+                saveTasks();
+                renderTasks();
+                showToast('📝 任务已更新');
+            }
+        }
+        
+        function deleteTask(taskId) {
+            if (confirm('确定要删除这个任务吗？')) {
+                tasks = tasks.filter(t => t.id !== taskId);
+                saveTasks();
+                renderTasks();
+                showToast('🗑️ 任务已删除');
+                vibrate();
+            }
+        }
+        
+        function updateStats() {
+            const total = tasks.length;
+            const completed = tasks.filter(t => t.completed).length;
+            const pending = total - completed;
+            
+            document.getElementById('totalTasks').textContent = total;
+            document.getElementById('completedTasks').textContent = completed;
+            document.getElementById('pendingTasks').textContent = pending;
+        }
+        
+        function saveTasks() {
+            localStorage.setItem('openclaw_remote_tasks', JSON.stringify(tasks));
+        }
+        
+        function exportTasks() {
+            const dataStr = JSON.stringify(tasks, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            
+            const exportFileDefaultName = `openclaw-tasks-${new Date().toISOString().split('T')[0]}.json`;
+            
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+            
+            showToast('📤 数据已导出');
+        }
+        
+        function importTasks() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            
+            input.onchange = e => {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+                
+                reader.onload = event => {
+                    try {
+                        const importedTasks = JSON.parse(event.target.result);
+                        if (Array.isArray(importedTasks)) {
+                            tasks = importedTasks;
+                            saveTasks();
+                            renderTasks();
+                            showToast('📥 数据导入成功');
+                        } else {
+                            showToast('❌ 文件格式错误');
+                        }
+                    } catch (error) {
+                        showToast('❌ 导入失败: ' + error.message);
+                    }
+                };
+                
+                reader.readAsText(file);
+            };
+            
+            input.click();
+        }
+        
+        function showToast(message) {
+            // 简单的toast提示
+            const toast = document.createElement('div');
+            toast.textContent = message;
+            toast.style.cssText = `
+                position: fixed;
+                bottom: 20px;
+                left: 50%;
+                transform: translateX(-50%);
+                background: rgba(0,0,0,0.8);
+                color: white;
+                padding: 12px 24px;
+                border-radius: 20px;
+                z-index: 1000;
+                font-size: 14px;
+                animation: fadeInOut 2s ease-in-out;
+            `;
+            
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.remove();
+            }, 2000);
+        }
+        
+        function vibrate() {
+            if (navigator.vibrate) {
+                navigator.vibrate(50);
+            }
+        }
+        
+        // 添加CSS动画
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes fadeInOut {
+                0% { opacity: 0; transform: translateX(-50%) translateY(10px); }
+                10% { opacity: 1; transform: translateX(-50%) translateY(0); }
+                90% { opacity: 1; transform: translateX(-50%) translateY(0); }
+                100% { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+            }
+        `;
+        document.head.appendChild(style);
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            initSampleTasks();
+            renderTasks();
+            
+            // 回车添加任务
+            document.getElementById('taskInput').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') addTask();
+            });
+            
+            // PWA提示
+            if (window.matchMedia('(display-mode: standalone)').matches) {
+                console.log('已添加到主屏幕');
+            }
+            
+            // 离线提示
+            if (!navigator.onLine) {
+                showToast('📶 当前处于离线模式');
+            }
+            
+            window.addEventListener('online', () => {
+                showToast('🌐 网络已连接');
+            });
+            
+            window.addEventListener('offline', () => {
+                showToast('📶 进入离线模式');
+            });
+        });
+        
+        // 添加到主屏幕提示
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            
+            setTimeout(() => {
+                if (deferredPrompt && confirm('是否要将此应用添加到主屏幕？')) {
+                    deferredPrompt.prompt();
+                    deferredPrompt.userChoice.then((choiceResult) => {
+                        if (choiceResult.outcome === 'accepted') {
+                            showToast('✅ 已添加到主屏幕');
+                        }
+                        deferredPrompt = null;
+                    });
+                }
+            }, 5000);
+        });
+    </script>
+</body>
+</html>

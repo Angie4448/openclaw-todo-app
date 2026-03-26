@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <title>OpenClaw待办清单</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+        
+        .date-display {
+            background: rgba(255,255,255,0.1);
+            padding: 10px;
+            border-radius: 10px;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+        
+        .add-task {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            gap: 10px;
+        }
+        
+        .add-task input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        
+        .add-task input:focus {
+            border-color: #667eea;
+        }
+        
+        .add-task button {
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 0 25px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .add-task button:hover {
+            background: #5a67d8;
+        }
+        
+        .tasks-container {
+            padding: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .task-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+        }
+        
+        .task-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .task-item.completed {
+            opacity: 0.6;
+        }
+        
+        .task-checkbox {
+            width: 24px;
+            height: 24px;
+            border: 2px solid #667eea;
+            border-radius: 50%;
+            margin-right: 15px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+        
+        .task-checkbox.checked {
+            background: #667eea;
+            color: white;
+        }
+        
+        .task-content {
+            flex: 1;
+        }
+        
+        .task-title {
+            font-size: 16px;
+            margin-bottom: 5px;
+            color: #333;
+        }
+        
+        .task-item.completed .task-title {
+            text-decoration: line-through;
+            color: #999;
+        }
+        
+        .task-time {
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .task-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .task-actions button {
+            background: none;
+            border: none;
+            color: #666;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 5px;
+            transition: all 0.3s;
+        }
+        
+        .task-actions button:hover {
+            background: #f0f0f0;
+            color: #333;
+        }
+        
+        .stats {
+            padding: 20px;
+            background: #f8f9fa;
+            border-top: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+        
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 20px;
+            color: #ddd;
+        }
+        
+        /* iOS Safari specific styles */
+        @supports (-webkit-touch-callout: none) {
+            .container {
+                border-radius: 0;
+            }
+            
+            body {
+                padding: 0;
+            }
+        }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: linear-gradient(135deg, #2d3748 0%, #4a5568 100%);
+            }
+            
+            .container {
+                background: #1a202c;
+                color: white;
+            }
+            
+            .task-item {
+                background: #2d3748;
+            }
+            
+            .task-title {
+                color: #e2e8f0;
+            }
+            
+            .task-item.completed .task-title {
+                color: #718096;
+            }
+            
+            .stats {
+                background: #2d3748;
+                color: #a0aec0;
+            }
+            
+            .add-task input {
+                background: #2d3748;
+                border-color: #4a5568;
+                color: white;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-tasks"></i> OpenClaw待办</h1>
+            <p>与你的Task Agent同步的智能清单</p>
+            <div class="date-display" id="currentDate"></div>
+        </div>
+        
+        <div class="add-task">
+            <input type="text" id="newTaskInput" placeholder="添加新任务..." autocomplete="off">
+            <button id="addTaskBtn"><i class="fas fa-plus"></i> 添加</button>
+        </div>
+        
+        <div class="tasks-container" id="tasksList">
+            <div class="loading" id="loadingState">
+                <i class="fas fa-spinner fa-spin"></i> 加载中...
+            </div>
+        </div>
+        
+        <div class="stats">
+            <div>总计: <span id="totalTasks">0</span> 个任务</div>
+            <div>已完成: <span id="completedTasks">0</span> 个</div>
+        </div>
+    </div>
+
+    <script>
+        // 显示当前日期
+        function updateDate() {
+            const now = new Date();
+            const options = { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            };
+            document.getElementById('currentDate').textContent = 
+                now.toLocaleDateString('zh-CN', options);
+        }
+        
+        // 任务数据
+        let tasks = [];
+        
+        // 模拟从OpenClaw API获取任务
+        async function fetchTasksFromOpenClaw() {
+            // 这里应该替换为真实的OpenClaw API调用
+            // 暂时使用模拟数据
+            return new Promise(resolve => {
+                setTimeout(() => {
+                    resolve([
+                        { id: 1, title: "检查今日行程", completed: false, time: "今天 09:00" },
+                        { id: 2, title: "回复重要邮件", completed: true, time: "今天 10:30" },
+                        { id: 3, title: "准备会议材料", completed: false, time: "今天 14:00" },
+                        { id: 4, title: "健身30分钟", completed: false, time: "今天 18:00" },
+                        { id: 5, title: "阅读技术文章", completed: true, time: "昨天 20:00" }
+                    ]);
+                }, 1000);
+            });
+        }
+        
+        // 渲染任务列表
+        function renderTasks() {
+            const container = document.getElementById('tasksList');
+            const loadingState = document.getElementById('loadingState');
+            
+            if (tasks.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-clipboard-list"></i>
+                        <h3>暂无任务</h3>
+                        <p>添加你的第一个任务吧！</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            loadingState.style.display = 'none';
+            
+            container.innerHTML = tasks.map(task => `
+                <div class="task-item ${task.completed ? 'completed' : ''}" data-id="${task.id}">
+                    <div class="task-checkbox ${task.completed ? 'checked' : ''}" onclick="toggleTask(${task.id})">
+                        ${task.completed ? '<i class="fas fa-check"></i>' : ''}
+                    </div>
+                    <div class="task-content">
+                        <div class="task-title">${task.title}</div>
+                        <div class="task-time">${task.time}</div>
+                    </div>
+                    <div class="task-actions">
+                        <button onclick="editTask(${task.id})" title="编辑">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button onclick="deleteTask(${task.id})" title="删除">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            
+            updateStats();
+        }
+        
+        // 更新统计信息
+        function updateStats() {
+            const total = tasks.length;
+            const completed = tasks.filter(task => task.completed).length;
+            
+            document.getElementById('totalTasks').textContent = total;
+            document.getElementById('completedTasks').textContent = completed;
+        }
+        
+        // 切换任务状态
+        function toggleTask(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (task) {
+                task.completed = !task.completed;
+                renderTasks();
+                // 这里应该调用OpenClaw API更新任务状态
+                console.log(`任务 ${taskId} 状态更新为: ${task.completed ? '已完成' : '未完成'}`);
+            }
+        }
+        
+        // 添加新任务
+        function addTask() {
+            const input = document.getElementById('newTaskInput');
+            const title = input.value.trim();
+            
+            if (title) {
+                const newTask = {
+                    id: Date.now(),
+                    title: title,
+                    completed: false,
+                    time: '刚刚'
+                };
+                
+                tasks.unshift(newTask);
+                input.value = '';
+                renderTasks();
+                
+                // 这里应该调用OpenClaw API添加任务
+                console.log(`添加新任务: ${title}`);
+            }
+        }
+        
+        // 编辑任务
+        function editTask(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (task) {
+                const newTitle = prompt('编辑任务:', task.title);
+                if (newTitle !== null && newTitle.trim()) {
+                    task.title = newTitle.trim();
+                    renderTasks();
+                    console.log(`任务 ${taskId} 更新为: ${newTitle}`);
+                }
+            }
+        }
+        
+        // 删除任务
+        function deleteTask(taskId) {
+            if (confirm('确定要删除这个任务吗？')) {
+                tasks = tasks.filter(t => t.id !== taskId);
+                renderTasks();
+                console.log(`删除任务: ${taskId}`);
+            }
+        }
+        
+        // 初始化
+        async function init() {
+            updateDate();
+            
+            // 加载任务
+            tasks = await fetchTasksFromOpenClaw();
+            renderTasks();
+            
+            // 添加事件监听
+            document.getElementById('addTaskBtn').addEventListener('click', addTask);
+            document.getElementById('newTaskInput').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') addTask();
+            });
+            
+            // 每30秒自动刷新
+            setInterval(async () => {
+                tasks = await fetchTasksFromOpenClaw();
+                renderTasks();
+            }, 30000);
+        }
+        
+        // 启动应用
+        init();
+        
+        // PWA支持
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js').catch(error => {
+                    console.log('Service Worker 注册失败:', error);
+                });
+            });
+        }
+        
+        // 添加到主屏幕提示
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            
+            // 可以在这里显示"添加到主屏幕"的按钮
+            setTimeout(() => {
+                if (deferredPrompt && confirm('是否要将此应用添加到主屏幕？')) {
+                    deferredPrompt.prompt();
+                    deferredPrompt.userChoice.then((choiceResult) => {
+                        if (choiceResult.outcome === 'accepted') {
+                            console.log('用户同意添加到主屏幕');
+                        }
+                        deferredPrompt = null;
+                    });
+                }
+            }, 3000);
+        });
+    </script>
+</body>
+</html>
