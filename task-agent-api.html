@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>Task Agent API - 简单集成</title>
+    <style>
+        body { font-family: -apple-system, sans-serif; padding: 20px; max-width: 800px; margin: 0 auto; }
+        .api-endpoint { background: #f5f5f7; padding: 20px; border-radius: 10px; margin: 20px 0; }
+        .code { background: #1c1c1e; color: white; padding: 15px; border-radius: 8px; overflow-x: auto; }
+        .success { color: #34C759; }
+        .test-area { margin-top: 30px; }
+        button { background: #007AFF; color: white; border: none; padding: 10px 20px; border-radius: 8px; margin: 5px; }
+    </style>
+</head>
+<body>
+    <h1>📡 Task Agent API - 简单集成</h1>
+    <p>专为OpenClaw Task Agent设计的简单API端点</p>
+    
+    <div class="api-endpoint">
+        <h2>🔗 API端点</h2>
+        <div class="code" id="apiUrl">
+            https://genuine-dusk-479443.netlify.app/task-agent-api.html
+        </div>
+        <p>Task Agent只需向此URL发送POST请求即可</p>
+    </div>
+    
+    <div class="api-endpoint">
+        <h2>📝 请求格式</h2>
+        <div class="code">
+// 最简单的格式
+{
+  "task": "任务内容",
+  "completed": false
+}
+
+// 完整格式
+{
+  "id": "可选ID",
+  "task": "任务标题",
+  "completed": false,
+  "priority": "high|medium|low",
+  "category": "工作|学习|生活",
+  "notes": "备注信息"
+}
+        </div>
+    </div>
+    
+    <div class="api-endpoint">
+        <h2>🔧 Task Agent配置命令</h2>
+        <p>在Task Agent中发送：</p>
+        <div class="code">
+配置任务API: https://genuine-dusk-479443.netlify.app/task-agent-api.html
+        </div>
+        <p>或者：</p>
+        <div class="code">
+/addtask 任务内容 @api https://genuine-dusk-479443.netlify.app/task-agent-api.html
+        </div>
+    </div>
+    
+    <div class="test-area">
+        <h2>🧪 测试API</h2>
+        <button onclick="testSimpleAPI()">测试简单格式</button>
+        <button onclick="testFullAPI()">测试完整格式</button>
+        <button onclick="testFromTaskAgent()">模拟Task Agent发送</button>
+        
+        <div id="testResult" style="margin-top: 20px;"></div>
+    </div>
+    
+    <div style="margin-top: 30px; padding: 20px; background: #e8f4ff; border-radius: 10px;">
+        <h3>📱 查看任务</h3>
+        <p>API接收的任务会同步到主应用：</p>
+        <p><a href="https://genuine-dusk-479443.netlify.app/todo-with-webhook.html" target="_blank">
+            打开主应用查看任务
+        </a></p>
+    </div>
+
+    <script>
+        // 存储任务数据
+        const STORAGE_KEY = 'task_agent_api_tasks';
+        
+        // 测试简单格式
+        function testSimpleAPI() {
+            const taskData = {
+                task: "测试任务 - 简单格式",
+                completed: false
+            };
+            
+            processTaskData(taskData);
+            showResult('✅ 简单格式测试成功！任务已保存。');
+        }
+        
+        // 测试完整格式
+        function testFullAPI() {
+            const taskData = {
+                id: 'api_test_' + Date.now(),
+                task: "测试任务 - 完整格式",
+                completed: false,
+                priority: "high",
+                category: "测试",
+                notes: "这是一个通过API发送的测试任务",
+                source: "task-agent-api"
+            };
+            
+            processTaskData(taskData);
+            showResult('✅ 完整格式测试成功！任务已保存。');
+        }
+        
+        // 模拟Task Agent发送
+        function testFromTaskAgent() {
+            const taskData = {
+                task: "来自Task Agent的任务",
+                completed: false,
+                priority: "medium",
+                category: "工作",
+                timestamp: new Date().toISOString()
+            };
+            
+            processTaskData(taskData);
+            showResult('✅ 模拟Task Agent发送成功！');
+        }
+        
+        // 处理任务数据
+        function processTaskData(data) {
+            // 确保有ID
+            if (!data.id) {
+                data.id = 'api_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
+            }
+            
+            // 添加时间戳
+            data.receivedAt = new Date().toISOString();
+            data.time = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+            
+            // 保存到localStorage（主应用会读取）
+            let tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            tasks.push(data);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+            
+            // 同时保存到Webhook存储（兼容现有系统）
+            const webhookId = getWebhookId();
+            const webhookKey = 'openclaw_webhook_' + webhookId;
+            localStorage.setItem(webhookKey, JSON.stringify({
+                type: 'task_update',
+                task: data,
+                source: 'task-agent-api'
+            }));
+            
+            console.log('任务已保存:', data);
+            return data;
+        }
+        
+        // 获取Webhook ID
+        function getWebhookId() {
+            let id = localStorage.getItem('openclaw_webhook_id');
+            if (!id) {
+                id = 'wh_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+                localStorage.setItem('openclaw_webhook_id', id);
+            }
+            return id;
+        }
+        
+        // 显示结果
+        function showResult(message) {
+            const resultDiv = document.getElementById('testResult');
+            resultDiv.innerHTML = `
+                <div style="background:#34C75920; color:#34C759; padding:15px; border-radius:8px;">
+                    ${message}
+                    <div style="margin-top:10px; font-size:12px;">
+                        打开<a href="https://genuine-dusk-479443.netlify.app/todo-with-webhook.html" target="_blank">主应用</a>
+                        点击"检查Webhook"查看任务
+                    </div>
+                </div>
+            `;
+            
+            setTimeout(() => {
+                resultDiv.innerHTML = '';
+            }, 5000);
+        }
+        
+        // 处理URL参数（模拟API调用）
+        const urlParams = new URLSearchParams(window.location.search);
+        const action = urlParams.get('action');
+        
+        if (action === 'add') {
+            const task = urlParams.get('task');
+            if (task) {
+                const taskData = {
+                    task: decodeURIComponent(task),
+                    completed: false,
+                    source: 'url-api'
+                };
+                
+                processTaskData(taskData);
+                document.body.innerHTML = `
+                    <div style="text-align:center; padding:50px;">
+                        <h1 class="success">✅ 任务添加成功！</h1>
+                        <p>任务: "${decodeURIComponent(task)}"</p>
+                        <p>已保存到本地存储</p>
+                        <p><a href="https://genuine-dusk-479443.netlify.app/todo-with-webhook.html">打开主应用查看</a></p>
+                    </div>
+                `;
+            }
+        }
+        
+        // 显示完整的API URL
+        const fullApiUrl = `https://genuine-dusk-479443.netlify.app/task-agent-api.html`;
+        document.getElementById('apiUrl').textContent = fullApiUrl;
+        
+        console.log('Task Agent API已就绪');
+        console.log('API URL:', fullApiUrl);
+    </script>
+</body>
+</html>

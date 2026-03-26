@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="OpenClaw待办">
+    <link rel="manifest" href="manifest.json">
+    <title>OpenClaw待办 - 通用版</title>
+    <style>
+        :root {
+            --primary: #007AFF;
+            --success: #34C759;
+            --danger: #FF3B30;
+            --warning: #FF9500;
+            --bg: #F2F2F7;
+            --card: #FFFFFF;
+            --text: #000000;
+            --text-secondary: #8E8E93;
+        }
+        
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #000000;
+                --card: #1C1C1E;
+                --text: #FFFFFF;
+                --text-secondary: #8E8E93;
+            }
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 20px; }
+        .container { max-width: 500px; margin: 0 auto; }
+        
+        .header { text-align: center; margin-bottom: 20px; padding: 20px; }
+        .header h1 { color: var(--primary); font-size: 28px; margin-bottom: 10px; }
+        
+        .sync-panel {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+        
+        .sync-methods {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .sync-method {
+            background: var(--bg);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .sync-method:hover {
+            transform: translateY(-2px);
+        }
+        
+        .sync-method.active {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .method-icon {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+        
+        .tasks-section {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+        
+        .add-task {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .add-task input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid #C7C7CC;
+            border-radius: 10px;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 16px;
+        }
+        
+        .add-task button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 16px;
+        }
+        
+        .task-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            background: var(--bg);
+            border-radius: 10px;
+            margin-bottom: 10px;
+            gap: 12px;
+        }
+        
+        .task-checkbox {
+            width: 22px;
+            height: 22px;
+            border: 2px solid var(--primary);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+        
+        .task-checkbox.checked {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .task-content { flex: 1; }
+        .task-title { font-size: 17px; margin-bottom: 4px; }
+        .task-meta { font-size: 13px; color: var(--text-secondary); }
+        
+        .task-item.completed .task-title {
+            text-decoration: line-through;
+            color: var(--text-secondary);
+        }
+        
+        .task-source {
+            font-size: 11px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: rgba(0,122,255,0.1);
+            color: var(--primary);
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+        }
+        
+        .instructions {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 12px;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📱 OpenClaw待办</h1>
+            <p>通用版 - 支持多种同步方式</p>
+        </div>
+        
+        <div class="sync-panel">
+            <h3>🔄 同步方式</h3>
+            <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 15px;">
+                选择适合你的Task Agent的同步方式
+            </p>
+            
+            <div class="sync-methods">
+                <div class="sync-method" onclick="selectMethod('api')" id="methodApi">
+                    <div class="method-icon">📡</div>
+                    <div style="font-size: 13px;">API方式</div>
+                    <div style="font-size: 11px; opacity: 0.7;">简单POST请求</div>
+                </div>
+                
+                <div class="sync-method" onclick="selectMethod('webhook')" id="methodWebhook">
+                    <div class="method-icon">🔗</div>
+                    <div style="font-size: 13px;">Webhook</div>
+                    <div style="font-size: 11px; opacity: 0.7;">标准Webhook</div>
+                </div>
+                
+                <div class="sync-method" onclick="selectMethod('url')" id="methodUrl">
+                    <div class="method-icon">🔗</div>
+                    <div style="font-size: 13px;">URL参数</div>
+                    <div style="font-size: 11px; opacity: 0.7;">简单GET请求</div>
+                </div>
+                
+                <div class="sync-method" onclick="selectMethod('manual')" id="methodManual">
+                    <div class="method-icon">✋</div>
+                    <div style="font-size: 13px;">手动同步</div>
+                    <div style="font-size: 11px; opacity: 0.7;">测试用</div>
+                </div>
+            </div>
+            
+            <div id="methodConfig" style="margin-top: 20px; padding: 15px; background: var(--bg); border-radius: 8px;">
+                <!-- 配置信息会动态显示在这里 -->
+            </div>
+            
+            <div style="margin-top: 15px; display: flex; gap: 10px;">
+                <button onclick="syncNow()" style="flex:1; padding:10px; background:var(--primary); color:white; border:none; border-radius:8px;">
+                    立即同步
+                </button>
+                <button onclick="showHelp()" style="flex:1; padding:10px; background:var(--card); color:var(--text); border:1px solid #C7C7CC; border-radius:8px;">
+                    配置帮助
+                </button>
+            </div>
+        </div>
+        
+        <div class="tasks-section">
+            <div class="add-task">
+                <input type="text" id="taskInput" placeholder="输入新任务..." autocomplete="off">
+                <button onclick="addTask()">添加</button>
+            </div>
+            
+            <div id="taskList">
+                <div class="empty-state">
+                    <div>📋</div>
+                    <h3>暂无任务</h3>
+                    <p>添加任务或同步Task Agent数据</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="instructions" id="instructions">
+            <h3>📋 使用说明</h3>
+            <p>1. <strong>选择同步方式</strong>：根据你的Task Agent能力选择</p>
+            <p>2. <strong>配置Task Agent</strong>：按照提示配置</p>
+            <p>3. <strong>同步数据</strong>：点击"立即同步"</p>
+            <p>4. <strong>管理任务</strong>：添加、完成、删除任务</p>
+        </div>
+    </div>
+
+    <script>
+        // 任务管理
+        let tasks = JSON.parse(localStorage.getItem('openclaw_universal_tasks') || '[]');
+        let currentMethod = localStorage.getItem('openclaw_sync_method') || 'api';
+        
+        // 同步方式配置
+        const syncMethods = {
+            api: {
+                name: 'API方式',
+                icon: '📡',
+                description: 'Task Agent发送POST请求到API端点',
+                config: 'API URL: https://genuine-dusk-479443.netlify.app/task-agent-api.html',
+                storageKey: 'task_agent_api_tasks'
+            },
+            webhook: {
+                name: 'Webhook',
+                icon: '🔗',
+                description: '标准Webhook接收',
+                config: 'Webhook URL: https://genuine-dusk-479443.netlify.app/webhook-receiver.html',
+                storageKey: 'openclaw_webhook_tasks'
+            },
+            url: {
+                name: 'URL参数',
+                icon: '🔗',
+                description: '通过URL参数传递任务',
+                config: 'URL格式: https://genuine-dusk-479443.netlify.app/task-agent-api.html?action=add&task=任务内容',
+                storageKey: 'url_api_tasks'
+            },
+            manual: {
+                name: '手动同步',
+                icon: '✋',
+                description: '手动添加测试数据',
+                config: '点击"立即同步"添加测试任务',
+                storageKey: 'manual_tasks'
+            }
+        };
+        
+        // 选择同步方式
+        function selectMethod(method) {
+            currentMethod = method;
+            localStorage.setItem('openclaw_sync_method', method);
+            updateMethodDisplay();
+        }
+        
+        // 更新显示
+        function updateMethodDisplay() {
+            // 更新按钮状态
+            Object.keys(syncMethods).forEach(method => {
+                const element = document.getElementById('method' + method.charAt(0).toUpperCase() + method.slice(1));
+                if (element) {
+                    element.classList.toggle('active', method === currentMethod);
+                }
+            });
+            
+            // 更新配置信息
+            const method = syncMethods[currentMethod];
+            const configDiv = document.getElementById('methodConfig');
+            configDiv.innerHTML = `
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                    <div style="font-size: 20px;">${method.icon}</div>
+                    <div>
+                        <strong>${method.name}</strong>
+                        <div style="font-size: 12px; color: var(--text-secondary);">${method.description}</div>
+                    </div>
+                </div>
+                <div style="font-size: 12px; background: rgba(0,0,0,0.05); padding: 8px; border-radius: 4px; word-break: break-all;">
+                    ${method.config}
+                </div>
+            `;
+        }
+        
+        // 立即同步
+        function syncNow() {
+            const method = syncMethods[currentMethod];
+            
+            switch(currentMethod) {
+                case 'api':
+                    syncFromAPI();
+                    break;
+                case 'webhook':
+                    syncFromWebhook();
+                    break;
+                case 'url':
+                    // URL方式由Task Agent直接调用
+                    showToast('✅ URL方式已就绪，等待Task Agent调用');
+                    break;
+                case 'manual':
+                    addTestTasks();
+                    break;
+            }
+        }
+        
+        // 从API同步
+        function syncFromAPI() {
+            const storageKey = syncMethods.api.storageKey;
+            const apiTasks = JSON.parse(localStorage.getItem(storageKey) || '[]');
+            
+            if (apiTasks.length === 0) {
+                showToast('📭 暂无API数据，等待Task Agent发送');
+                return;
+            }
+            
+            // 合并任务
+            apiTasks.forEach(task => {
+                const existingIndex = tasks.findIndex(t => t.id === task.id);
+                if (existingIndex >= 0) {
+                    tasks[existingIndex] = { ...tasks[existingIndex], ...task };
+                } else {
+                    tasks.push({
+                        ...task,
+                        source: 'task-agent-api',
+                        time: task.time || new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+                    });
+                }
+            });
+            
+            // 清除已处理的API数据
+            localStorage.setItem(storageKey, JSON.stringify([]));
+            
+            saveTasks();
+            renderTasks();
+            showToast(`✅ 同步完成，收到${apiTasks.length}个任务`);
+        }
+        
+        // 从Webhook同步
+        function syncFromWebhook() {
+            const webhookId = getWebhookId();
+            const storageKey = 'openclaw_webhook_' + webhookId;
+            const webhookData = localStorage.getItem(storageKey);
+            
+            if (!webhookData) {
+                showToast('📭 暂无Webhook数据');
+                return;
+            }
+            
+            try {
+                const data = JSON.parse(webhookData);
+                if (data.type === 'task_update' && data.task) {
+                    const task = data.task;
+                    const existingIndex = tasks.findIndex(t => t.id === task.id);
+                    
+                    if (existingIndex >= 0) {
+                        tasks[existingIndex] = { ...tasks[existingIndex], ...task };
+                    } else {
+                        tasks.push({
+                            ...task,
+                            source: 'task-agent-webhook',
+                            time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+                        });
+                    }
+                    
+                    saveTasks();
+                    renderTasks();
+                    localStorage.removeItem(storageKey);
+                    showToast('✅ Webhook同步成功');
+                }
+            } catch (error) {
+                showToast('❌ Webhook数据格式错误');
+            }
+        }
+        
+        // 添加测试任务
+        function addTestTasks() {
+            const testTasks = [
+                {
+                    id: 'test_1',
+                    task: '测试任务 - 重要会议',
+                    completed: false,
+                    priority: 'high',
+                    category: '工作',
+                    source: 'test'
+                },
+                {
+                    id: 'test_2',
+                    task: '测试任务 - 回复邮件',
+                    completed: true,
+                    priority: 'medium',
+                    category: '工作',
+                    source: 'test'
+                },
+                {
+                    id: 'test_3',
+                    task: '测试任务 - 学习新技能',
+                    completed: false,
+                    priority: 'low',
+                    category: '学习',
+                    source: 'test'
+                }
+            ];
+            
+            testTasks.forEach(task => {
+                const existingIndex = tasks.findIndex(t => t.id === task.id);
+                if (existingIndex === -1) {
+                    tasks.push({
+                        ...task,
+                        time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+                    });
+                }
+            });
+            
+            saveTasks();
+            renderTasks();
+            showToast('✅ 添加了3个测试任务');
+        }
+        
+        // 获取Webhook ID
+        function getWebhookId() {
+            let id = localStorage.getItem('openclaw_webhook_id');
+            if (!id) {
+                id = 'wh_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+                localStorage.setItem('openclaw_webhook_id', id);
+            }
+            return id;
+        }
+        
+        // 显示帮助
+        function showHelp() {
+            const instructions = document.getElementById('instructions');
+            const method = syncMethods[currentMethod];
+            
+            let helpContent = '';
+            
+            switch(currentMethod) {
+                case 'api':
+                    helpContent = `
+                        <h3>📡 API方式配置</h3>
+                        <p><strong>在Task Agent中配置：</strong></p>
+                        <div style="background:var(--bg); padding:10px; border-radius:6px; margin:10px 0;">
+                            <code>配置任务API: https://genuine-dusk-479443.netlify.app/task-agent-api.html</code>
+                        </div>
+                        
+                        <p><strong>数据格式：</strong></p>
+                        <pre style="background:var(--bg); padding:10px; border-radius:6px; font-size:12px;">
+{
+  "task": "任务内容",
+  "completed": false
+}</pre>
+                        
+                        <p><strong>测试：</strong></p>
+                        <p>访问 <a href="https://genuine-dusk-479443.netlify.app/task-agent-api.html" target="_blank">API测试页面</a></p>
+                    `;
+                    break;
+                    
+                case 'webhook':
+                    helpContent = `
+                        <h3>🔗 Webhook配置</h3>
+                        <p><strong>Webhook URL：</strong></p>
+                        <div style="background:var(--bg); padding:10px; border-radius:6px; margin:10px 0;">
+                            <code>https://genuine-dusk-479443.netlify.app/webhook-receiver.html
